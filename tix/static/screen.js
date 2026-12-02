@@ -20,6 +20,53 @@ for (const form of document.querySelectorAll(".revoke")) {
   });
 }
 
+for (const button of document.querySelectorAll("[data-save-photo]")) {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+    break;
+  }
+
+  const filename = button.dataset.filename;
+  const status = button.parentElement.querySelector("[data-save-status]");
+  if (!navigator.canShare({files: [new File([], filename, {type: "image/jpeg"})]})) {
+    continue;
+  }
+
+  let file;
+  function showStatus(message) {
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    const alreadyLoaded = Boolean(file);
+    button.disabled = true;
+    showStatus("");
+    try {
+      if (!file) {
+        const response = await fetch(button.dataset.savePhoto, {cache: "no-store"});
+        if (!response.ok || !response.headers.get("content-type")?.startsWith("image/jpeg")) {
+          throw new Error("Photo is unavailable");
+        }
+        file = new File([await response.blob()], filename, {type: "image/jpeg"});
+        if (navigator.userActivation?.isActive === false) {
+          showStatus("写真を用意しました。もう一度「写真に保存」を押してください。");
+          return;
+        }
+      }
+      await navigator.share({files: [file]});
+    } catch (error) {
+      if (error.name === "NotAllowedError" && file && !alreadyLoaded) {
+        showStatus("もう一度「写真に保存」を押してください。");
+      } else if (error.name !== "AbortError") {
+        showStatus("「写真を開く」から画像を長押しして保存してください。");
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 const comment = document.querySelector("#comment");
 if (comment) {
   const poll = async () => {
