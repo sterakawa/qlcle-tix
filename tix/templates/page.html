@@ -87,10 +87,19 @@
         {% set image = url_for('ticket_content', token=ticket.token, position=photo.position) %}
         <figure>
           <img src="{{ image }}" alt="写真 {{ photo.position }}" loading="lazy">
-          <figcaption><a href="{{ image }}" download="photo-{{ photo.position }}.jpg">写真 {{ photo.position }} を保存</a></figcaption>
+          <figcaption>
+            <button type="button" data-save-photo="{{ image }}" data-filename="photo-{{ photo.position }}.jpg" hidden>写真に保存</button>
+            <a href="{{ image }}">写真 {{ photo.position }} を開く</a>
+            <a href="{{ image }}" download="photo-{{ photo.position }}.jpg">ファイルにダウンロード</a>
+            <p data-save-status role="status" hidden></p>
+          </figcaption>
         </figure>
       {% endfor %}
     </div>
+    <details>
+      <summary>iPhoneで写真ライブラリに保存するには</summary>
+      <p>共有メニューで「画像を保存」を選びます。共有メニューから保存できない場合は、「写真を開く」から画像を長押しし、「写真に保存」または「画像を保存」を選んでください。</p>
+    </details>
     {% if comment %}
       <h2>AI撮影コメント</h2>
       {% if comment.state in ['pending', 'running'] %}
