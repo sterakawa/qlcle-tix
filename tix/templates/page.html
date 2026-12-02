@@ -68,6 +68,9 @@
     <p class="no-print"><a href="{{ url_for('dashboard') }}">担当イベントに戻る</a></p>
   {% elif upload %}
     <h2>写真を登録</h2>
+    {% if ticket.purpose == 'normal' %}
+      <p>登録できるのは1回です。登録後は、このQRから写真を見たり保存したりできます。</p>
+    {% endif %}
     <form method="post" enctype="multipart/form-data" id="upload">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label>撮影済みの写真を選択
