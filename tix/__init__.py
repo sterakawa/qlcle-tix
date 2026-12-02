@@ -180,10 +180,11 @@ def create_app(config=None):
         with db_connection() as db:
             ticket = ticket_for(db, token)
             staff = assigned(db, ticket["event_id"])
+            evaluation = ticket["purpose"] == "evaluation"
             if not core.active(ticket):
                 return render_template("page.html", message="このチケットの利用は終了しました。"), 410
             if request.method == "POST":
-                if not staff:
+                if evaluation and not staff:
                     abort(403)
                 require_csrf()
                 if ticket["state"] == "ready":
@@ -194,19 +195,20 @@ def create_app(config=None):
                         raise ValueError("写真を1〜5枚選んでください。")
                     photos = [core.prepare_photo(photo) for photo in uploads]
                 except ValueError as error:
-                    return render_template("page.html", ticket=ticket, upload=True, assigned_staff=True, message=str(error)), 400
+                    return render_template("page.html", ticket=ticket, upload=True, assigned_staff=staff, message=str(error)), 400
                 db.execute("BEGIN IMMEDIATE")
-                if not assigned(db, ticket["event_id"]):
+                if evaluation and not assigned(db, ticket["event_id"]):
                     abort(403)
                 if not core.register(db, token, photos, app.config["AI_ENABLED"]):
                     if not core.active(ticket_for(db, token)):
                         abort(410)
                 return redirect(url_for("view_ticket", token=token), 303)
-            if not staff and (ticket["purpose"] == "evaluation" or ticket["state"] == "pending"):
-                message = "担当スタッフ向けのチケットです。" if ticket["purpose"] == "evaluation" else "写真は準備中です。"
-                return render_template("page.html", ticket=ticket, message=message, staff_login=True)
+            if evaluation and not staff:
+                return render_template(
+                    "page.html", ticket=ticket, message="担当スタッフ向けのチケットです。", staff_login=True,
+                )
             if ticket["state"] == "pending":
-                return render_template("page.html", ticket=ticket, upload=True, assigned_staff=True)
+                return render_template("page.html", ticket=ticket, upload=True, assigned_staff=staff)
             positions = db.execute(
                 "SELECT position FROM photos WHERE token=? ORDER BY position", (token,),
             ).fetchall()
