@@ -65,17 +65,23 @@ class Flow(unittest.TestCase):
         card = self.staff.get(path + "/card")
         self.assertIn(("http://localhost:5000" + path).encode(), card.data)
         self.assertEqual(self.staff.get(path + "/qr.png").mimetype, "image/png")
-        self.assertIn("準備中".encode(), self.guest.get(path).data)
-        self.assertEqual(self.submit(self.guest, path, [(picture(), "shot.jpg")]).status_code, 403)
-        self.assertEqual(self.submit(self.outsider, path, [(picture(), "shot.jpg")]).status_code, 403)
-        invalid = self.submit(self.staff, path, [(picture(), "valid.jpg"), (BytesIO(b"bad"), "bad.jpg")])
+        guest_form = self.guest.get(path)
+        self.assertIn("写真を登録".encode(), guest_form.data)
+        self.assertNotIn("スタッフログイン".encode(), guest_form.data)
+        self.assertEqual(self.guest.post(path, data={"photos": [(picture(), "shot.jpg")]}).status_code, 403)
+        invalid = self.submit(
+            self.guest, path, [(picture(), "valid.jpg"), (BytesIO(b"bad"), "bad.jpg")], form_path=path,
+        )
         self.assertEqual(invalid.status_code, 400)
-        self.assertIn("準備中".encode(), self.guest.get(path).data)
-        result = self.submit(self.staff, path, [(picture(), "1.jpg"), (picture("green", "HEIF"), "2.heic")])
+        self.assertIn("写真を登録".encode(), self.guest.get(path).data)
+        result = self.submit(
+            self.guest, path, [(picture(), "1.jpg"), (picture("green", "HEIF"), "2.heic")], form_path=path,
+        )
         self.assertEqual(result.status_code, 303)
         self.assertEqual(result.location, path)
-        self.assertIn((path + "/photo/2").encode(), self.guest.get(path).data)
-        photo = self.guest.get(path + "/photo/1")
+        receiver = self.app.test_client()
+        self.assertIn((path + "/photo/2").encode(), receiver.get(path).data)
+        photo = receiver.get(path + "/photo/1")
         self.assertEqual(photo.mimetype, "image/jpeg")
         self.assertEqual(photo.headers["Cache-Control"], "private, no-store")
         self.assertEqual(self.guest.get(path + "/photo/2").status_code, 200)
@@ -84,7 +90,7 @@ class Flow(unittest.TestCase):
 
     def test_concurrent_registration(self):
         path = self.issue("normal")
-        clients = [self.login("owner"), self.login("owner")]
+        clients = [self.app.test_client(), self.app.test_client()]
         barrier = threading.Barrier(2, timeout=5)
         prepare = core.prepare_photo
 
@@ -93,7 +99,7 @@ class Flow(unittest.TestCase):
             return prepare(upload)
 
         def send(client, color):
-            return self.submit(client, path, [(picture(color), "shot.jpg")]).status_code
+            return self.submit(client, path, [(picture(color), "shot.jpg")], form_path=path).status_code
 
         with patch("tix.core.prepare_photo", side_effect=wait_then_prepare):
             with ThreadPoolExecutor(2) as executor:
@@ -108,7 +114,8 @@ class Flow(unittest.TestCase):
             with self.subTest(successful=successful):
                 path = self.issue("evaluation")
                 self.assertIn("配布不可".encode(), self.staff.get(path + "/card").data)
-                self.assertEqual(self.submit(self.outsider, path, [(picture(), "shot.jpg")]).status_code, 403)
+                for client in (self.guest, self.outsider):
+                    self.assertEqual(self.submit(client, path, [(picture(), "shot.jpg")]).status_code, 403)
                 self.assertEqual(self.submit(self.staff, path, [(picture(), "shot.jpg")]).status_code, 303)
                 self.assertIn("生成しています".encode(), self.staff.get(path).data)
                 for client in (self.guest, self.outsider):
