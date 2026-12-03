@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      TIX_SECRET: ${TIX_SECRET:?Set a unique secret per environment}
+      TIX_PUBLIC_ORIGIN: ${TIX_PUBLIC_ORIGIN:?Set the HTTPS origin}
+      TIX_DATABASE: /data/tix.sqlite3
+      TIX_AI_ENABLED: "0"
+    ports:
+      - "127.0.0.1:${TIX_PORT:?Set an unused local port}:5000"
+    volumes:
+      - data:/data
+
+volumes:
+  data:
