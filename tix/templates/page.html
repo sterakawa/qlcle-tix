@@ -71,12 +71,17 @@
     {% if ticket.purpose == 'normal' %}
       <p>登録できるのは1回です。登録後は、このQRから写真を見たり保存したりできます。</p>
     {% endif %}
-    <form method="post" enctype="multipart/form-data" id="upload">
+    <form method="post" enctype="multipart/form-data" id="upload" data-max-photos="{{ max_photos }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label>撮影済みの写真を選択
         <input type="file" name="photos" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif" multiple required>
       </label>
-      <p>JPEG・PNG・HEICを1〜5枚、1枚20 MiBまで。</p>
+      <p>JPEG・PNG・HEICを1〜{{ max_photos }}枚、1枚20 MiBまで。</p>
+      <section id="upload-preview" aria-labelledby="upload-preview-title" hidden>
+        <h3 id="upload-preview-title">登録する写真</h3>
+        <p id="upload-count" role="status"></p>
+        <ol id="upload-photos"></ol>
+      </section>
       <button>写真を登録</button>
       <p id="upload-status" role="status"></p>
     </form>
