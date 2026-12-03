@@ -44,3 +44,21 @@ figure { margin: 0; }
 figure img { display: block; width: 100%; height: auto; }
 figcaption a { display: inline-block; margin-right: .75rem; padding: .6rem 0; }
 @media print { .no-print { display: none; } }
+
+#upload-preview { border: 0; padding: 0; }
+#upload-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .75rem;
+  list-style: none;
+  padding: 0;
+}
+#upload-photos li { min-width: 0; overflow-wrap: anywhere; }
+#upload-photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #e9efeb;
+}
+#upload-photos span, #upload-photos small { display: block; }
+#upload-photos [hidden] { display: none; }
