@@ -1,15 +1,60 @@
 const upload = document.querySelector("#upload");
 if (upload) {
   const button = upload.querySelector("button");
+  const input = upload.querySelector('input[type="file"]');
   const status = document.querySelector("#upload-status");
+  const preview = document.querySelector("#upload-preview");
+  const count = document.querySelector("#upload-count");
+  const photos = document.querySelector("#upload-photos");
+  const limit = Number(upload.dataset.maxPhotos);
+  let previewUrls = [];
+
+  function renderSelection() {
+    for (const url of previewUrls) {
+      URL.revokeObjectURL(url);
+    }
+    previewUrls = [];
+    photos.replaceChildren();
+
+    const files = Array.from(input.files);
+    preview.hidden = files.length === 0;
+    const tooMany = files.length > limit;
+    count.textContent = tooMany
+      ? `${files.length}枚選択中。最大${limit}枚まで選び直してください。`
+      : `${files.length}枚選択中`;
+    button.disabled = files.length === 0 || tooMany;
+
+    for (const [index, file] of files.slice(0, limit).entries()) {
+      const item = document.createElement("li");
+      const image = document.createElement("img");
+      const label = document.createElement("span");
+      const fallback = document.createElement("small");
+      label.textContent = `${index + 1}. ${file.name}`;
+      image.alt = "";
+      fallback.textContent = "プレビューを表示できません";
+      fallback.hidden = true;
+      image.addEventListener("error", () => {
+        image.hidden = true;
+        fallback.hidden = false;
+      }, {once: true});
+      const url = URL.createObjectURL(file);
+      previewUrls.push(url);
+      image.src = url;
+      item.append(image, fallback, label);
+      photos.append(item);
+    }
+  }
+
+  input.addEventListener("change", renderSelection);
   upload.addEventListener("submit", () => {
     button.disabled = true;
     status.textContent = "写真を登録しています…";
   });
   window.addEventListener("pageshow", () => {
-    button.disabled = false;
     status.textContent = "";
+    renderSelection();
   });
+  renderSelection();
 }
 
 for (const form of document.querySelectorAll(".revoke")) {
