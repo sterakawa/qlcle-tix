@@ -63,7 +63,10 @@ def create_app(config=None):
 
     @app.context_processor
     def form_variables():
-        return {"csrf": session.setdefault("csrf", secrets.token_urlsafe(24))}
+        return {
+            "csrf": session.setdefault("csrf", secrets.token_urlsafe(24)),
+            "max_photos": core.MAX_PHOTOS,
+        }
 
     def require_csrf():
         expected = session.get("csrf", "")
@@ -78,13 +81,14 @@ def create_app(config=None):
 
     @app.after_request
     def response_headers(response):
+        image_sources = "'self' blob:" if request.endpoint == "view_ticket" else "'self'"
         response.headers.update({
             "Cache-Control": "private, no-store",
             "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff",
             "X-Robots-Tag": "noindex, nofollow",
             "Content-Security-Policy": (
-                "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; "
+                f"default-src 'none'; img-src {image_sources}; style-src 'self'; script-src 'self'; "
                 "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
             ),
         })
